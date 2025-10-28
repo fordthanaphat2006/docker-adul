@@ -1,0 +1,53 @@
+version: '3.9' # แนะนำให้ใช้ 3.8 หรือสูงกว่า
+name: my-server # ชื่อ container
+services:
+  db:
+    image: mariadb:latest # ระบุ tag (เช่น latest หรือ 10.11)
+    container_name: my-db
+    restart: always
+    volumes:
+      - ./mysql/initdb/:/docker-entrypoint-initdb.d/ # map floder
+      - ./mysql/data/:/var/lib/mysql # map floder
+    environment:
+      - MYSQL_ROOT_PASSWORD=1234
+      - MYSQL_DATABASE=pro_db
+      - MYSQL_USER=myadmin
+      - MYSQL_PASSWORD=123456
+    ports:
+      - '3306:3306'
+    networks:
+      - app_net1 # เพิ่ม network เพื่อการสื่อสารที่ดีขึ้น
+
+  php:
+    container_name: my-php
+    build: 
+      context: ./www
+      dockerfile: Dockerfile
+    depends_on: # เพิ่ม: ให้ php รอ db เริ่มก่อน
+      - db
+    restart: always
+    volumes:
+      - ./www/:/var/www/html  # map
+    ports:
+      - '80:80'      
+    networks:
+      - app_net1
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin:latest
+    container_name: phpmyadmin
+    restart: always
+    environment:
+      - PMA_HOST=db
+      - PMA_PORT=3306
+      - PMA_USER=root
+      - PMA_PASSWORD=1234
+    ports:
+      - '8080:80'
+    depends_on:
+      - db    
+    networks:
+      - app_net1  
+# เพิ่ม: สร้าง network กลาง
+networks:
+  app_net1:
+    driver: bridge
